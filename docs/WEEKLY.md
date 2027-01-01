@@ -61,6 +61,19 @@ installed, and every check silently evaluated to empty and was read as
 *disabled* — twelve false failures. **A check that cannot run must never look
 like a check that passed**, in either direction.
 
+### If it has expired
+
+The audit asks GitHub whether it accepts the token before checking anything. If
+not, it prints `AUDIT DID NOT RUN` with GitHub's reason and reports no findings.
+Create a new token with the steps above and replace the `AUDIT_TOKEN` secret.
+
+### If it stops running
+
+GitHub disables scheduled workflows in a repository with no activity for 60 days,
+and it says nothing in the repository itself. That happened here in November 2026.
+The Actions tab shows the workflow as disabled; re-enable it there or with
+`gh workflow enable audit.yml`.
+
 ## Changing what gets audited
 
 The repositories and branches live at the top of `scripts/audit.sh` and are

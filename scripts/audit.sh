@@ -90,6 +90,16 @@ runbody() {
 rt()  { rt_b=$(echo "$1"|cut -d/ -f1,2); rt_s=$(echo "$1"|cut -d/ -f3-); rt_p="action.yml"; [ -n "$rt_s" ] && rt_p="$rt_s/action.yml"
         api "repos/${OWNER}/$rt_b/contents/$rt_p?ref=$2" --jq '.content' | tr -d '\n' | base64 -d 2>/dev/null | grep -oE "node[0-9]+" | head -1; }
 
+# Ask whether GitHub accepts the token before asking anything else. With an
+# expired one every question below gets a 401, and each was reported as a
+# disabled control or a missing branch: 51 failures, none of them real.
+# rate_limit answers any valid token, whatever it may read, and costs no quota.
+if ! preflight=$(gh api rate_limit --silent 2>&1); then
+  echo "AUDIT DID NOT RUN - GitHub refused the request: ${preflight}"
+  echo "If this is a 401, the token has expired or was revoked. See docs/WEEKLY.md."
+  exit 1
+fi
+
 echo "=== repo-level ==="
 for r in $REPOS; do
   # security_and_analysis is only returned to a token with admin rights on the

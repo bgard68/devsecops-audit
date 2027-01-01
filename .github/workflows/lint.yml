@@ -81,6 +81,23 @@ jobs:
           fi
           echo "ok  a failing audit exits $status - non-zero, as it must be"
 
+      # An expired token once produced 51 findings about controls that were all
+      # in place. Shown a token GitHub refuses, the audit has to say that it did
+      # not run, and must not report a single finding.
+      - name: Probe - a refused token is reported as one problem
+        env:
+          GH_TOKEN: not-a-valid-token
+        run: |
+          set -uo pipefail
+          status=0
+          out=$(bash scripts/audit.sh 2>&1) || status=$?
+          echo "$out"
+          if [ "$status" -eq 0 ] || ! grep -q "AUDIT DID NOT RUN" <<< "$out" || grep -q "FAIL" <<< "$out"; then
+            echo "::error title=Probe failed::A refused token must stop the audit with one message and no findings."
+            exit 1
+          fi
+          echo "ok  a refused token exits $status with no findings"
+
       - name: shellcheck
         run: |
           set -euo pipefail
